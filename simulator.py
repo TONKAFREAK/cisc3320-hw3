@@ -1,4 +1,4 @@
-"""HW3: deterministic, single-CPU scheduling with integer tick workloads."""
+"""Compare CPU scheduling algorithms."""
 
 import argparse
 import csv
@@ -57,7 +57,6 @@ def _schedule(processes, algorithm, quantum):
                 queues[0].append(process)
                 process = None
         elif algorithm == "MLFQ" and process is not None and any(queues[:level]):
-            # Resume the unused part of the current allotment after preemption.
             queues[level].appendleft(process)
             allotment[process.name] = budget
             process = None
@@ -65,8 +64,11 @@ def _schedule(processes, algorithm, quantum):
         if process is None:
             level = next(index for index, queue in enumerate(queues) if queue)
             ready = queues[level]
-            if algorithm in {"SJF", "Priority"}:
-                process = min(ready, key=lambda p: p.burst if algorithm == "SJF" else p.priority)
+            if algorithm == "SJF":
+                process = min(ready, key=lambda p: p.burst)
+                ready.remove(process)
+            elif algorithm == "Priority":
+                process = min(ready, key=lambda p: p.priority)
                 ready.remove(process)
             else:
                 process = ready.popleft()
@@ -87,7 +89,7 @@ def _schedule(processes, algorithm, quantum):
             )
             process = None
         elif budget == 0:
-            # At a quantum boundary, new arrivals enter before the expired job.
+            # Enqueue new arrivals before putting this job back.
             while incoming and incoming[0].arrival <= now:
                 queues[0].append(incoming.popleft())
             queues[min(level + 1, len(queues) - 1)].append(process)
